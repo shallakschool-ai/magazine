@@ -6,15 +6,18 @@
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
-<!-- Flipbook library -->
+<!-- PDF.js -->
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.10.377/pdf.min.js"></script>
+
+<!-- jQuery + Turn.js -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.6.0/jquery.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/turn.js/4.1.0/turn.min.js"></script>
 
 <style>
 body {
   margin:0;
-  background:#f5f7f6;
-  font-family:Arial;
+  background:#eef3f1;
+  font-family:-apple-system, Arial;
   display:flex;
   justify-content:center;
   align-items:center;
@@ -22,12 +25,14 @@ body {
 }
 
 #book {
-  width:90vw;
-  height:90vh;
+  width:95vw;
+  height:95vh;
 }
 
 .page {
   background:white;
+  border-radius:10px;
+  overflow:hidden;
 }
 
 canvas {
@@ -42,11 +47,13 @@ canvas {
 <div id="book"></div>
 
 <script>
-const url = "magazine.pdf";
+const url = "https://drive.google.com/uc?export=download&id=116j4VI3xte-EF3P_679ADiA5qt_5Od6T";
 
 pdfjsLib.getDocument(url).promise.then(pdf => {
 
   const book = document.getElementById("book");
+
+  let promises = [];
 
   for(let i = 1; i <= pdf.numPages; i++){
     let div = document.createElement("div");
@@ -56,24 +63,33 @@ pdfjsLib.getDocument(url).promise.then(pdf => {
     div.appendChild(canvas);
     book.appendChild(div);
 
-    pdf.getPage(i).then(page => {
-      const viewport = page.getViewport({scale:1.5});
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
+    promises.push(
+      pdf.getPage(i).then(page => {
+        const viewport = page.getViewport({scale:1.5});
+        canvas.width = viewport.width;
+        canvas.height = viewport.height;
 
-      page.render({
-        canvasContext: canvas.getContext("2d"),
-        viewport: viewport
-      });
-    });
+        return page.render({
+          canvasContext: canvas.getContext("2d"),
+          viewport: viewport
+        }).promise;
+      })
+    );
   }
 
-  $("#book").turn({
-    width:window.innerWidth * 0.9,
-    height:window.innerHeight * 0.9,
-    autoCenter:true
+  Promise.all(promises).then(() => {
+    $("#book").turn({
+      width: window.innerWidth * 0.95,
+      height: window.innerHeight * 0.95,
+      autoCenter: true,
+      elevation: 50,
+      gradients: true
+    });
   });
 
+}).catch(err => {
+  document.body.innerHTML = "<h2 style='text-align:center'>❌ لم يتم تحميل الملف<br>تأكد أن الرابط عام</h2>";
+  console.error(err);
 });
 </script>
 
